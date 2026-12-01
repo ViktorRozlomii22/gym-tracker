@@ -112,8 +112,12 @@ async def save_new_cardio_exercise_mgmt(update: Update, context: ContextTypes.DE
 async def save_new_exercise_mgmt(update: Update, context: ContextTypes.DEFAULT_TYPE, exercise_type: str) -> int:
     """Сохранение нового упражнения из управления"""
     user_id = update.message.from_user.id
-    exercise_name = update.message.text
-    
+    exercise_name = update.message.text.strip()
+    if not 1 <= len(exercise_name) <= 80:
+        await update.message.reply_text('Назва вправи має містити від 1 до 80 символів. Введи назву ще раз.')
+        return (INPUT_NEW_STRENGTH_EXERCISE_MGMT if exercise_type == STRENGTH_TYPE
+                else INPUT_NEW_CARDIO_EXERCISE_MGMT)
+
     visible = get_visible_exercise_lists(user_id)
     key = "strength" if exercise_type == STRENGTH_TYPE else "cardio"
     if exercise_name in visible[key]:

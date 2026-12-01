@@ -131,6 +131,21 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await exercises.delete_exercise_handler(self.update,self.ctx)
         self.assertNotIn('Тестова вправа',db.get_visible_exercise_lists(self.uid)['strength'])
 
+    async def test_custom_exercise_name_can_be_corrected_in_place(self):
+        for kind, expected in ((STRENGTH_TYPE, INPUT_NEW_STRENGTH_EXERCISE_MGMT),
+                               (CARDIO_TYPE, INPUT_NEW_CARDIO_EXERCISE_MGMT)):
+            before = db.get_custom_exercises(self.uid)
+            for name in ('   ', 'а'*81):
+                self.msg.text = name
+                self.assertEqual(await exercises.save_new_exercise_mgmt(self.update, self.ctx, kind), expected)
+                self.assertEqual(db.get_custom_exercises(self.uid), before)
+            self.msg.text = '  Власна вправа  '
+            await exercises.save_new_exercise_mgmt(self.update, self.ctx, kind)
+            self.assertIn('Власна вправа', db.get_custom_exercises(self.uid)[kind])
+            # Whitespace around an existing name must still be detected as a duplicate.
+            await exercises.save_new_exercise_mgmt(self.update, self.ctx, kind)
+            self.assertIn('вже є', self.msg.reply_text.call_args.args[0])
+
     async def test_private_pairing(self):
         from nextset.telegram.runtime import guard
         self.msg.text='/start wrong'

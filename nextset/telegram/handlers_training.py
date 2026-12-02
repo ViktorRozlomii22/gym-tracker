@@ -709,6 +709,10 @@ async def save_new_exercise_from_training(update: Update, context: ContextTypes.
     user_id = update.message.from_user.id
     exercise_name = update.message.text.strip()
     exercise_type = context.user_data.get('adding_exercise_type', STRENGTH_TYPE)
+    if not 1 <= len(exercise_name) <= 80:
+        await update.message.reply_text('Назва вправи має містити від 1 до 80 символів. Введи назву ще раз.')
+        return (INPUT_NEW_STRENGTH_EXERCISE if exercise_type == STRENGTH_TYPE
+                else INPUT_NEW_CARDIO_EXERCISE)
 
     visible = get_visible_exercise_lists(user_id)
     bucket = "strength" if exercise_type == STRENGTH_TYPE else "cardio"

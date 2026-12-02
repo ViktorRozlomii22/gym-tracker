@@ -146,6 +146,25 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             await exercises.save_new_exercise_mgmt(self.update, self.ctx, kind)
             self.assertIn('вже є', self.msg.reply_text.call_args.args[0])
 
+    async def test_in_workout_custom_name_retry_preserves_type_and_training(self):
+        await training.start_training(self.update, self.ctx)
+        training_id = self.ctx.user_data['training_id']
+        for kind, expected, selection in (
+                (STRENGTH_TYPE, INPUT_NEW_STRENGTH_EXERCISE, CHOOSE_STRENGTH_EXERCISE),
+                (CARDIO_TYPE, INPUT_NEW_CARDIO_EXERCISE, CHOOSE_CARDIO_EXERCISE)):
+            self.ctx.user_data['adding_exercise_type'] = kind
+            before = db.get_custom_exercises(self.uid)
+            for name in ('   ', 'а'*81):
+                self.msg.text = name
+                self.assertEqual(await training.save_new_exercise_from_training(self.update, self.ctx), expected)
+                self.assertEqual(self.ctx.user_data['adding_exercise_type'], kind)
+                self.assertEqual(self.ctx.user_data['training_id'], training_id)
+                self.assertEqual(db.get_custom_exercises(self.uid), before)
+            self.msg.text = '  Нова вправа  '
+            self.assertEqual(await training.save_new_exercise_from_training(self.update, self.ctx), selection)
+            self.assertIn('Нова вправа', db.get_custom_exercises(self.uid)[kind])
+            self.assertNotIn('adding_exercise_type', self.ctx.user_data)
+
     async def test_private_pairing(self):
         from nextset.telegram.runtime import guard
         self.msg.text='/start wrong'

@@ -69,26 +69,29 @@ with sync_playwright() as pw:
  assert p.evaluate('journal().length')==2
  assert p.evaluate("upgrade({plan:[{name:'A',list:['B']}],log:[{}]}).log[0].sport")==1
  p.add_init_script("""window.Telegram={WebApp:{
-   initData:'mock',ready(){},expand(){},Serverless:{call(name,input,cb){
-     if(name!=='journal')throw Error('wrong endpoint')
-     const row=JSON.parse(sessionStorage.mock||'{"version":0}')
-     if(input.data){
-       if(input.version!==row.version)return cb('conflict')
-       row.version++
-       row.data=input.data
-       sessionStorage.mock=JSON.stringify(row)
-     }
-     cb(null,row)
-   }}
- }}""")
+   initData:'mock',ready(){},expand(){},CloudStorage:{
+    getItem(k,cb){cb(null,sessionStorage[k]||'')},
+    setItem(k,v,cb){if(v.length>4096)throw Error('size');sessionStorage[k]=v;cb(null,true)},
+    getItems(keys,cb){cb(null,Object.fromEntries(keys.map(k=>[k,sessionStorage[k]])))},
+    removeItems(keys,cb){keys.forEach(k=>sessionStorage.removeItem(k));cb(null,true)}
+ }}}""")
  p.reload()
  p.locator('#sports button').last.click()
  p.reload()
  p.wait_for_selector('.hero')
- assert p.evaluate('cloud && version===1 && sport()===1')
+ assert p.evaluate('cloud && !!version && sport()===1')
  for width in [320,390,540]:
   p.set_viewport_size({'width':width,'height':800})
   for i in range(4):
    p.locator('nav button').nth(i).click()
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,i)
+ assert p.evaluate("""async()=>{
+  const api=Telegram.WebApp.CloudStorage
+  const body={text:'Присідання 🏋️'.repeat(500)}
+  const next=await telegramJournal(api,{version,data:body})
+  try{await telegramJournal(api,{version,data:{}});return false}catch{}
+  const broken={...api,setItem:(k,v,cb)=>cb('error')}
+  try{await telegramJournal(broken,{version:next.version,data:body});return false}catch{}
+  return (await telegramJournal(api,{})).data.text===body.text
+ }""")
  print('passed')

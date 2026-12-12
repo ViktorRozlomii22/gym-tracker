@@ -14,7 +14,6 @@ const icons = [
 'M4 16L17 3l4 4L8 20H4zM14 6l4 4'
 ]
 const icon = i => '<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
-const catalog = ['Жим лежачи','Жим гантелей','Віджимання','Тяга блока','Підтягування','Згинання рук','Присідання','Румунська тяга','Випади','Станова тяга','Жим ногами','Жим стоячи']
 let data, version, tab=0, draft, selected='', busy=false
 const paths=['Програма','Прогрес','Каталог','Ще']
 const call = input => new Promise((resolve,reject)=>{
@@ -30,7 +29,7 @@ async function boot(){
   try {
     const row=cloud ? await call({}) : JSON.parse(localStorage.getItem(key)||'{}')
     version=row.version||0
-    data=row.data?upgrade(row.data):{log:[],programs:[templates[0]],active:0,plan:templates[0].plan}
+    data=upgrade(row.data)
     render()
   } catch {
     $('main').innerHTML='Не вдалося відкрити щоденник. Перевір мережу та онови Telegram.<button class="primary" onclick="location.reload()">Повторити</button>'
@@ -53,23 +52,26 @@ async function save(next,dest=tab){
   } finally {busy=false;$('body').inert=false}
 }
 const total = (w,field) => w.list.flatMap(x=>x.sets).reduce((n,[kg,r])=>n+(field==='reps'?r:kg*r),0)
-const allNames=()=>[...new Set([...catalog,...data.programs.flatMap(p=>p.plan.flatMap(day=>day.list)),...data.log.flatMap(w=>w.list.map(x=>x.name))])]
+const allNames=()=>[...new Set([...templates.concat(data.programs).filter(p=>p.sport===sport()).flatMap(p=>p.plan.flatMap(day=>day.list)),...journal().flatMap(w=>w.list.map(x=>x.name))])]
 function render(i=tab){
   tab=i
+  document.body.dataset.sport=sport()
+  $('#sports').innerHTML=sports.map((name,j)=>`<button aria-pressed="${sport()===j}" onclick="switchSport(${j})">${name}</button>`).join('')
+  theme(localStorage.getItem('olympus-theme')==='light')
   $('#status').textContent=cloud?'Telegram Cloud':'Локальний перегляд'
   $('nav').innerHTML=paths.map((s,j)=>`<button class="${i===j?'active':''}" onclick="render(${j})">${icon(j)}${s}</button>`).join('')
   $('main').innerHTML=[home,progressPage,library,more][i]()
   window.scrollTo(0,0)
 }
 function modal(html){
-  dialog.innerHTML='<div class="row"><strong>NextSet UA</strong><button aria-label="Закрити" onclick="dialog.close()">✕</button></div>'+html
+  dialog.innerHTML='<div class="row"><strong>OLYMPUS</strong><button aria-label="Закрити" onclick="dialog.close()">✕</button></div>'+html
   dialog.showModal()
   dialog.scrollTop=0
 }
 function start(single){
   const name=single
   const p=data.plan[checkedIn()%data.plan.length]
-  draft={name:name||p.name,date:today(),planned:!name,program:data.active,targets:name?[]:p.list.map((name,i)=>({name,...p.targets[i]})),list:(name?[name]:p.list).map((name,i)=>({name,sets:Array.from({length:single?1:p.targets[i].sets},()=>['',''])}))}
+  draft={sport:sport(),name:name||p.name,date:today(),planned:!name,program:data.active,targets:name?[]:p.list.map((name,i)=>({name,...p.targets[i]})),list:(name?[name]:p.list).map((name,i)=>({name,sets:Array.from({length:single?1:p.targets[i].sets},()=>['',''])}))}
   editor()
 }
 function editor(){
@@ -105,13 +107,13 @@ function library(){
 }
 function more(){
   return `<h1>Ще</h1><section><h3>Моя програма</h3><button onclick="editPlan()">Редагувати вправи</button></section>
-  <section><h3>Імпорт із NextSet UA</h3><p>Вибери nextset_details.csv зі старого бота. Переносимо дату, назву, вагу та повтори. Кардіо й нотатки залишаються у файлі.</p><input type="file" accept=".csv" onchange="importLog(this.files[0])"></section>
+  <section><h3>Імпорт із NextSet UA</h3><p>Розділ імпорту — ${sports[sport()]}. Вибери nextset_details.csv зі старого бота. Переносимо дату, назву, вагу та повтори. Кардіо й нотатки залишаються у файлі.</p><input type="file" accept=".csv" onchange="importLog(this.files[0])"></section>
   <section><h3>Дані</h3><p>${cloud?'Щоденник у Telegram Serverless прив’язано до твого акаунта.':'Локальна версія зберігає записи лише у цьому браузері.'}</p><button onclick="backup()">Завантажити JSON</button></section>`
 }
 function backup(){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
-  a.download='NextSet-'+today()+'.json'
+  a.download='Olympus-'+today()+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -141,7 +143,7 @@ async function importLog(file){
     for(const [stamp,type,name,,kg,reps] of rows){
       const date=stamp?.slice(0,10).split('.').reverse().join('-')
       if(!name||type==='Кардіо'||!kg||!(+kg>=0&&+kg<=9999)||!Number.isInteger(+reps)||+reps<1||+reps>9999||!/^\d{4}-\d\d-\d\d$/.test(date)||date>today()||data.log.some(w=>w.source===stamp)){skipped++;continue}
-      if(!sessions.has(stamp))sessions.set(stamp,{date,name:'Архів NextSet',source:stamp,list:[]})
+      if(!sessions.has(stamp))sessions.set(stamp,{date,name:'Архів NextSet',source:stamp,sport:sport(),list:[]})
       const {list}=sessions.get(stamp)
       let x=list.find(x=>x.name===name)
       if(!x){x={name,sets:[]};list.push(x)}
@@ -151,5 +153,19 @@ async function importLog(file){
     if(confirm('Додати тренувань: '+sessions.size+'? Пропущено рядків: '+skipped))
       await save({...data,log:[...data.log,...sessions.values()]},1)
   }catch{alert('Перевір формат CSV NextSet')}
+}
+function theme(light){
+  document.documentElement.dataset.theme=light?'light':'dark'
+  $('#theme').textContent=light?'☾':'☼'
+  $('#theme').ariaLabel=light?'Темна тема':'Світла тема'
+  if(tg?.isVersionAtLeast?.('6.9')&&cloud){
+    tg.setHeaderColor(light?'#faf6ee':'#0c0a0b')
+    tg.setBackgroundColor(light?'#faf6ee':'#0c0a0b')
+  }
+}
+function toggleTheme(){
+  const light=document.documentElement.dataset.theme!=='light'
+  localStorage.setItem('olympus-theme',light?'light':'dark')
+  theme(light)
 }
 boot()

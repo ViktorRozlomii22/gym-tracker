@@ -1,7 +1,7 @@
 let offset=0, period=6, weekFocus=-1
 function hint(name){
   const t=draft.targets.find(x=>x.name===name)
-  const last=data.log.filter(w=>w.list.some(x=>x.name===name)).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)
+  const last=journal().filter(w=>w.list.some(x=>x.name===name)).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)
   const sets=last?.list.find(x=>x.name===name).sets
   return (t?`<p class="accent">Ціль · ${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</p>`:'')+
     (last?`<p>Минулого разу · ${sets.map(([k,r])=>fmt(k)+' × '+r).join(', ')}</p>`:'')
@@ -39,9 +39,9 @@ function switchRange(n){
   render()
 }
 function progressPage(){
-  const names=[...new Set(data.log.flatMap(w=>[...w.list,...(w.targets||[])].map(x=>x.name)))]
+  const names=[...new Set(journal().flatMap(w=>[...w.list,...(w.targets||[])].map(x=>x.name)))]
   const match=x=>!selected||x.name===selected
-  const rows=data.log.map(w=>({...w,list:w.list.filter(match),targets:(w.targets||[]).filter(match)}))
+  const rows=journal().map(w=>({...w,original:w,list:w.list.filter(match),targets:(w.targets||[]).filter(match)}))
     .filter(w=>w.list.length||w.targets.length).reverse().sort((a,b)=>b.date.localeCompare(a.date))
   const weeks=Array.from({length:period},(_,i)=>weekDate(i-period+1-offset))
   const groups=weeks.map((date,i)=>rows.filter(w=>w.date>=date&&w.date<(weeks[i+1]||weekDate(1-offset))))
@@ -74,11 +74,11 @@ function progressPage(){
   <section><div class="row"><h3>${weekFocus<0?'За період':'Тиждень від '+weeks[weekFocus]}</h3>${weekFocus>=0?'<button onclick="weekFocus=-1;render()">Скинути</button>':''}</div>
   <div class="stats"><div><b>${fmt(s.volume)}</b><small>Кілограмів</small></div><div><b>${s.sets}</b><small>Підходів</small></div><div><b>${s.sessions}</b><small>Занять</small></div></div>
   ${notes.map(t=>'<p>'+t+'</p>').join('')}</section>
-  ${gaps(visible)}<p>Натисни стовпчик для деталей тижня. Риска означає брак даних. План враховує лише записані заняття з цілями.</p>
+  ${breakdown(visible)}${gaps(visible)}<p>Натисни стовпчик для деталей тижня. Риска означає брак даних. План враховує лише записані заняття з цілями.</p>
   ${chart('Тоннаж, кг','volume')}${chart('Виконані цілі, підходи','covered','planned')}${chart('Повтори у планових вправах','actual','expected')}
   ${chart('Усі підходи','sets')}${chart('Усі повтори','reps')}${chart('Тренування','sessions')}${chart('Середня вага на повтор, кг','average')}${chart('Найбільша вага, кг','peak')}
   ${selected?chart('Оцінка 1ПМ, кг','estimate'):'<p>Обери вправу для графіка розрахункового максимуму.</p>'}
-  <h3>Історія тренувань</h3>${visible.map(w=>`<details><summary>${esc(w.name)} · ${fmt(total(w))} кг<small>${w.date}</small></summary>${w.targets.map(t=>`<p>Ціль · ${esc(t.name)} · ${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</p>`).join('')}${w.list.map(x=>`<p>${esc(x.name)} · ${x.sets.map(([k,r])=>fmt(k)+' кг × '+r).join(', ')}</p>`).join('')}</details>`).join('')||'<p>За цей період записів немає.</p>'}`
+  <h3>Історія тренувань</h3>${visible.map(w=>`<details><summary>${esc(w.name)} · ${fmt(total(w))} кг<small>${w.date}</small></summary>${w.targets.map(t=>`<p>Ціль · ${esc(t.name)} · ${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</p>`).join('')}${w.list.map(x=>`<p>${esc(x.name)} · ${x.sets.map(([k,r])=>fmt(k)+' кг × '+r).join(', ')}</p>`).join('')}<button onclick="transfer(${data.log.indexOf(w.original)})">Перенести в інший розділ</button></details>`).join('')||'<p>За цей період записів немає.</p>'}`
 }
 function renderCharts(button){
   const scrolls=[...document.querySelectorAll('.scroll')].map(e=>e.scrollLeft)
@@ -98,4 +98,30 @@ function gaps(rows){
   if(!issues.length)return ''
   return '<section><h3>Де не виконано план</h3><p>Підходи з потрібною кількістю повторів і вагою</p>'+
     issues.map(x=>`<div class="item"><span>${esc(x.name)}<small>Повтори · ${x.actual} із ${x.expected}</small></span><b class="accent">${x.covered} / ${x.planned}</b></div>`).join('')+'</section>'
+}
+function transfer(index){
+  const to=1-sport()
+  if(!confirm('Перенести все заняття у розділ «'+sports[to]+'»? Воно більше не просуватиме поточну програму.'))return
+  const log=data.log.slice()
+  log[index]={...log[index],sport:to,planned:false,program:null}
+  selected=''
+  save({...data,log})
+}
+function breakdown(rows){
+  if(!rows.length||selected)return ''
+  if(sport()===0){
+    const lifts=['Присідання','Жим лежачи','Станова тяга']
+    const records=lifts.map(name=>stats(rows.map(w=>({...w,list:w.list.filter(x=>x.name===name)}))))
+    return '<section><h3>Силове триборство</h3><p>Найбільша вага за період · оцінка 1ПМ</p>'+
+      records.map((r,i)=>`<div class="item"><span>${lifts[i]}</span><b>${r.peak===null?'—':fmt(r.peak)} / ${r.estimate===null?'—':fmt(r.estimate)} кг</b></div>`).join('')+
+      (records.every(r=>r.estimate!==null)?'<p>Сума оцінок 1ПМ · '+fmt(sum(records.map(r=>r.estimate)))+' кг</p>':'')+
+      '<small>1ПМ за Еплі для 2–10 повторів. Для одного повтору взято фактичну вагу.</small></section>'
+  }
+  const groups=new Map()
+  for(const w of rows)for(const x of w.list){
+    const key=[[/присідан|випади|жим ногами|згинання ніг|румунська|міст/i,'Ноги та сідниці'],[/жим лежачи|жим гантелей|віджиман/i,'Груди'],[/тяга|підтягування/i,'Спина'],[/жим стоячи/i,'Плечі'],[/рук|вузьким/i,'Руки']].find(([re])=>re.test(x.name))?.[1]||'Інші'
+    groups.set(key,(groups.get(key)||0)+x.sets.length)
+  }
+  return '<section><h3>Підходи за групами м’язів</h3><p>Кожну вправу враховано один раз за основною групою. Невідомі назви входять до «Інші».</p>'+
+    [...groups].sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row">${k}<b>${v}</b></div><div class="meter"><div style="width:${100*v/Math.max(...groups.values())}%"></div></div>`).join('')+'</section>'
 }

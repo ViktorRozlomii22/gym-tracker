@@ -77,3 +77,40 @@ h1,h3,summary,.stats{overflow-wrap:anywhere}
 dialog section{padding:10px}
 dialog label{min-width:0}
 dialog .row button{font-size:13px;padding:8px}
+:root{--bg:#0c0a0b;--card:#191516;--line:#392d2b;--fg:#faf6ef;--muted:#bcaeaa;--hot:#e3c18a;--button:#302729;--gold:#edcd94;--wine:#711b32;--figure:url(strength.svg)}
+:root[data-theme=light]{color-scheme:light;--bg:#faf6ee;--fg:#281a1c;--muted:#705e59;--line:#e4d7c7;--button:#f2e7db;--card:#fffdfa;--hot:#85213b;--gold:#ae7c3d}
+body[data-sport="1"]{--figure:url(human.svg)}
+body{background:var(--bg);color:var(--fg);padding-top:calc(16px + env(safe-area-inset-top))}
+header{margin-bottom:18px}
+header strong{font:600 19px Georgia;letter-spacing:3.5px}
+header small{display:block;color:var(--hot);font-size:8px;letter-spacing:1.55px;margin-top:3px}
+#theme{font-size:25px;padding:2px;width:44px;border-radius:50%;color:var(--hot)}
+#status{margin-left:auto;font-size:10px;max-width:90px;text-align:right}
+button{background:var(--button);border-radius:11px}
+section,dialog,nav,#sports{background:var(--card);border:1px solid var(--line);color:var(--fg)}
+input,select{background:var(--bg);color:var(--fg);border-color:var(--line)}
+#sports{display:flex;padding:4px;border-radius:15px;margin-bottom:22px}
+#sports button{flex:1;background:none;font-size:14px;padding:9px 2px}
+#sports [aria-pressed=true]{background:var(--wine);color:#ffe1ab}
+.hero{background:var(--figure) right 3px center/46% auto no-repeat,radial-gradient(circle at 75% 40%,#771e36,transparent 58%),linear-gradient(115deg,#280c14,#460f20);color:#fff7e8;border-color:#985e42;padding:20px 16px}
+.hero h2{font:500 clamp(21px,5.3vw,30px)/1.14 Georgia;max-width:55%;letter-spacing:0}
+.hero .tag{color:#f4d293}
+.hero p{max-width:55%;font-size:12px}
+.hero button{color:#281119;background:#f4d293;padding:12px 19px}
+.primary{background:var(--wine);color:#ffe5b1}
+.track span{background:var(--line)}
+nav{box-shadow:0 6px 26px #0003}
+nav .active{background:var(--button)}
+details,.item{border-color:var(--line)}
+.column .bar{background:linear-gradient(var(--gold),#985f2d)}
+.column .target{background:#9e8187}
+.chart{background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 40px)}
+h1{font:500 29px Georgia}
+h3{font-size:17px}
+.meter{height:6px;border-radius:4px;background:var(--line);margin:7px 0 12px}
+.meter div{height:100%;background:var(--gold);border-radius:4px}
+.row{flex-wrap:wrap}
+.set input{padding:9px}
+dialog label{flex:1}
+dialog .row input{flex:1}
+@media(max-width:360px){body{padding-inline:11px}section{padding:12px}#sports button{font-size:13px}nav button{font-size:11px}.hero h2{font-size:19px}}

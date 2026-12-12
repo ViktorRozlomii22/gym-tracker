@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s)
 const tg = window.Telegram?.WebApp
-const cloud = location.hostname.endsWith('.tgcloud.ai') || !!tg?.initData
+const serverless = location.hostname.endsWith('.tgcloud.ai')
+const cloud = serverless || !!tg?.initData || (tg?.platform && tg.platform!=='unknown' && tg.isVersionAtLeast?.('6.9'))
 const dialog = $('dialog')
 const key = 'nextset-preview-v1'
 const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
@@ -16,7 +17,7 @@ const icons = [
 const icon = i => '<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
 let data, version, tab=0, draft, selected='', busy=false
 const paths=['Програма','Прогрес','Каталог','Ще']
-const call = input => new Promise((resolve,reject)=>{
+const call = input => !serverless ? telegramJournal(tg.CloudStorage,input) : new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error()),15000)
   tg.Serverless.call('journal',input,(err,result)=>{
     clearTimeout(timer)
@@ -58,7 +59,7 @@ function render(i=tab){
   document.body.dataset.sport=sport()
   $('#sports').innerHTML=sports.map((name,j)=>`<button aria-pressed="${sport()===j}" onclick="switchSport(${j})">${name}</button>`).join('')
   theme(localStorage.getItem('olympus-theme')==='light')
-  $('#status').textContent=cloud?'Telegram Cloud':'Локальний перегляд'
+  $('#status').textContent=cloud?(serverless?'Serverless':'CloudStorage'):'Локальний перегляд'
   $('nav').innerHTML=paths.map((s,j)=>`<button class="${i===j?'active':''}" onclick="render(${j})">${icon(j)}${s}</button>`).join('')
   $('main').innerHTML=[home,progressPage,library,more][i]()
   window.scrollTo(0,0)
@@ -108,7 +109,7 @@ function library(){
 function more(){
   return `<h1>Ще</h1><section><h3>Моя програма</h3><button onclick="editPlan()">Редагувати вправи</button></section>
   <section><h3>Імпорт із NextSet UA</h3><p>Розділ імпорту — ${sports[sport()]}. Вибери nextset_details.csv зі старого бота. Переносимо дату, назву, вагу та повтори. Кардіо й нотатки залишаються у файлі.</p><input type="file" accept=".csv" onchange="importLog(this.files[0])"></section>
-  <section><h3>Дані</h3><p>${cloud?'Щоденник у Telegram Serverless прив’язано до твого акаунта.':'Локальна версія зберігає записи лише у цьому браузері.'}</p><button onclick="backup()">Завантажити JSON</button></section>`
+  <section><h3>Дані</h3><p>${cloud?'Щоденник у Telegram прив’язано до твого акаунта.':'Локальна версія зберігає записи лише у цьому браузері.'}</p><button onclick="backup()">Завантажити JSON</button></section>`
 }
 function backup(){
   const a=document.createElement('a')

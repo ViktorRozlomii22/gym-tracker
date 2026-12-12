@@ -30,7 +30,7 @@ with sync_playwright() as pw:
  p.locator('dialog form input').first.fill('Мій верх')
  p.locator('dialog .primary').click()
  assert p.evaluate('current().title')=='Мій верх'
- assert p.evaluate('templates[1].title')=='Геліос'
+ assert p.evaluate('templates[1].title')=='Силове триборство'
  p.locator('main .primary').click()
  p.get_by_text('Створити з нуля').click()
  for i,v in [(0,'Власна'),(2,'День А'),(3,'Жим')]:
@@ -47,4 +47,48 @@ with sync_playwright() as pw:
  p.locator('.column').nth(5).click()
  p.screenshot(path='progress.png')
  assert p.evaluate('weekFocus')==5
+
+ p.locator('#sports button').last.click()
+ assert p.evaluate('journal().length')==0
+ p.locator('#theme').click()
+ p.locator('nav button').first.click()
+ assert p.evaluate('current().title')=='Full Body'
+ p.screenshot(path='light.png')
+ p.locator('.hero button').click()
+ for i,v in enumerate(['30','10']):p.locator('.set input').nth(i).fill(v)
+ p.locator('dialog .primary').click()
+ assert 'Ноги та сідниці' in p.inner_text('main')
+ p.reload()
+ assert p.evaluate('sport()')==1
+ assert p.locator('html').get_attribute('data-theme')=='light'
+ p.locator('#sports button').first.click()
+ assert p.evaluate('current().title')=='Власна'
+ p.locator('nav button').nth(1).click()
+ p.locator('main details summary').first.click()
+ p.get_by_text('Перенести в інший розділ').first.click()
+ assert p.evaluate('journal().length')==2
+ assert p.evaluate("upgrade({plan:[{name:'A',list:['B']}],log:[{}]}).log[0].sport")==1
+ p.add_init_script("""window.Telegram={WebApp:{
+   initData:'mock',ready(){},expand(){},Serverless:{call(name,input,cb){
+     if(name!=='journal')throw Error('wrong endpoint')
+     const row=JSON.parse(sessionStorage.mock||'{"version":0}')
+     if(input.data){
+       if(input.version!==row.version)return cb('conflict')
+       row.version++
+       row.data=input.data
+       sessionStorage.mock=JSON.stringify(row)
+     }
+     cb(null,row)
+   }}
+ }}""")
+ p.reload()
+ p.locator('#sports button').last.click()
+ p.reload()
+ p.wait_for_selector('.hero')
+ assert p.evaluate('cloud && version===1 && sport()===1')
+ for width in [320,390,540]:
+  p.set_viewport_size({'width':width,'height':800})
+  for i in range(4):
+   p.locator('nav button').nth(i).click()
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,i)
  print('passed')

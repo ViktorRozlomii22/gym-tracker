@@ -71,7 +71,9 @@ function modal(html){
 }
 function start(single){
   const name=single
-  const p=data.plan[checkedIn()%data.plan.length]
+  const program=current()
+  const week=Math.floor(checkedIn()/program.plan.length)%program.weeks
+  const p=weekPlan(program,week)[checkedIn()%program.plan.length]
   draft={sport:sport(),name:name||p.name,date:today(),planned:!name,program:data.active,targets:name?[]:p.list.map((name,i)=>({name,...p.targets[i]})),list:(name?[name]:p.list).map((name,i)=>({name,sets:Array.from({length:single?1:p.targets[i].sets},()=>['',''])}))}
   editor()
 }
@@ -79,7 +81,7 @@ function editor(){
   modal(`<h2>${esc(draft.name)}</h2><form onsubmit="finish(event)"><input aria-label="Дата" required type="date" max="${today()}" value="${draft.date}" oninput="draft.date=this.value">
   ${draft.list.map((x,i)=>`<section><div class="row"><h3>${esc(x.name)}</h3><button type="button" aria-label="Прибрати вправу" onclick="draft.list.splice(${i},1);editor()">−</button></div>
   ${hint(x.name)}<div class="set"><small>№</small><small>Вага, кг</small><small>Повтори</small></div>
-  ${x.sets.map((s,j)=>`<div class="set">${j+1}${s.map((v,k)=>`<input aria-label="${k?'Повтори':'Вага'}" type="number" inputmode="${k?'numeric':'decimal'}" min="${k}" max="9999" step="${k?1:0.01}" value="${v}" placeholder="${k?'8':'0'}" oninput="draft.list[${i}].sets[${j}][${k}]=this.value">`).join('')}<button type="button" onclick="draft.list[${i}].sets.splice(${j},1);editor()">×</button></div>`).join('')}
+  ${x.sets.map((s,j)=>`<div class="set">${j+1}${s.map((v,k)=>`<input aria-label="${k?'Повтори':'Вага'}" type="number" inputmode="${k?'numeric':'decimal'}" min="${k}" max="9999" step="${k?1:0.01}" value="${v}" placeholder="${(draft.targets.find(t=>t.name===x.name)?.series?.[j]||draft.targets.find(t=>t.name===x.name))?.[k?'reps':'kg']??(k?'8':'0')}" oninput="draft.list[${i}].sets[${j}][${k}]=this.value">`).join('')}<button type="button" onclick="draft.list[${i}].sets.splice(${j},1);editor()">×</button></div>`).join('')}
   <button type="button" onclick="draft.list[${i}].sets.push(['','']);editor()">＋ Підхід</button></section>`).join('')}
   <div class="row"><input id="custom" maxlength="70" placeholder="Додаткова вправа" list="names"><datalist id="names">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button type="button" onclick="addExercise()">＋</button></div>
   <p>Порожні підходи буде пропущено. Для власної ваги введи 0 кг.</p>

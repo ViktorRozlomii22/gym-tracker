@@ -66,39 +66,51 @@ function switchSport(id){
 const current=()=>data.programs[data.active]
 const checkedIn=()=>data.log.filter(w=>w.planned&&(w.program??0)===data.active).length
 function home(){
-  const {title,weeks,plan}=current(), n=plan.length, size=n*weeks
+  if(!data.started?.[sport()])return firstScreen()
+  const p=current(),{title,weeks,config}=p,n=p.plan.length,size=n*weeks
+  if(config&&checkedIn()>=size)return `<h1>Цикл завершено</h1><p>${esc(title)} · ${size} занять</p><button onclick="showSchedule()">Переглянути цикл</button><button class="primary" onclick="setupCycle(${config.id})">Оновити максимуми</button><button onclick="programList()">Інші програми</button>`
+  const plan=weekPlan(p,Math.floor(checkedIn()%size/n))
   const done=checkedIn()%size, index=done%n, week=Math.floor(done/n)+1, day=plan[index]
   return `<div class="row"><h1>${esc(title)}</h1><button aria-label="Редагувати план" onclick="editPlan()">${icon(4)}</button></div>
   <p>Цикл ${1+Math.floor(checkedIn()/size)} · Тиждень ${week} із ${weeks}</p>
+  ${config?`<div class="row"><b class="accent">${cycles[config.id].phases[week-1]}</b><button onclick="showSchedule()">Весь цикл</button></div>`:''}
   <section class="hero"><div class="tag">ДЕНЬ 0${index+1}　/　${n}</div><h2>${esc(day.name)}</h2>
   <p>Вправи · ${day.list.length}　Підходи · ${day.targets.reduce((v,t)=>v+t.sets,0)}</p>
   <button onclick="start()">Почати　→</button></section>
-  <div class="row"><h3>Прогрес циклу</h3><b class="accent">${done} / ${size}</b></div>
+  ${config?goalReport(p):''}<div class="row"><h3>Прогрес циклу</h3><b class="accent">${done} / ${size}</b></div>
   <div class="track">${plan.map((_,i)=>`<span class="${i<index?'filled':i===index?'next':''}"></span>`).join('')}</div>
   <p>Тренування цього тижня · ${index} із ${n}</p>
   <button class="primary" onclick="programList()">Усі програми　→</button>
   <section>${plan.map((d,i)=>`<details ${i===index?'open':''}><summary>${esc(d.name)} <small>${i<index?'Виконано':i===index?'Наступне':'День '+(i+1)}</small></summary>${d.list.map((name,j)=>{
     const t=d.targets[j]
-    return `<div class="item"><span>${esc(name)}</span><b>${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</b></div>`
+    return `<div class="item"><span>${esc(name)}</span><b>${targetText(t)}</b></div>`
   }).join('')}</details>`).join('')}</section>`
 }
 function programList(){
   const cards=(list,preset)=>list.map((p,i)=>p.sport!==sport()?'':`<section><div class="row"><h3>${esc(p.title)}</h3><small>${!preset&&data.active===i?'Активна':''}</small></div>
   <p>${esc(p.description||p.plan.map(d=>d.name).join(' · '))}</p>
   <p>Днів на тиждень · ${p.plan.length}　Тижнів · ${p.weeks}</p>
-  <div class="row"><button onclick="editPlan(${preset?'templates':'data.programs'}[${i}],${preset?-1:i})">${preset?'Налаштувати копію':'Редагувати'}</button>
-  ${preset?'':`<button onclick="editPlan(data.programs[${i}],-1)">Копія</button>${i===data.active?'':`<button onclick="activate(${i})">Обрати</button>`}`}</div></section>`).join('')
-  modal('<h2>Мої системи</h2><button class="primary" onclick="editPlan(blank(),-1)">＋ Створити з нуля</button>'+cards(data.programs,false)+'<h2>Готові системи</h2>'+cards(templates,true))
+  <div class="row"><button onclick="editPlan(${preset?'templates':'data.programs'}[${i}],${preset?-1:i})">${preset?'Налаштувати копію':p.config?(i===data.active?'Перерахувати':'Ручна копія'):'Редагувати'}</button>
+  ${preset?'':`${p.config&&data.active!==i?'':'<button onclick="editPlan(data.programs['+i+'],-1)">Копія</button>'}${i===data.active?'':`<button onclick="activate(${i})">Обрати</button>`}`}</div></section>`).join('')
+  modal('<h2>Цикли</h2>'+cycleCards()+'<h2>Мої системи</h2><button class="primary" onclick="editPlan(blank(),-1)">＋ Створити з нуля</button>'+cards(data.programs,false)+'<h2>Шаблони без прогресії</h2>'+cards(templates,true))
 }
-function activate(active,programs=data.programs){
+function activate(active,programs=data.programs,profile=data.profile){
   const chosen=[...data.chosen]
   chosen[sport()]=active
-  save({...data,active,programs,chosen,plan:programs[active].plan},0)
+  save({...data,profile:profile?{...profile,maxes:{...data.profile?.maxes,...profile.maxes}}:undefined,started:{...data.started,[sport()]:true},active,programs,chosen,plan:programs[active].plan},0)
 }
 const newDay=()=>({name:'',list:[''],targets:[goal()]})
 const blank=()=>({sport:sport(),title:'',weeks:4,plan:[newDay()]})
 let working,slot
 function editPlan(p=current(),i=data.active){
+  if(p.config){
+    if(i>=0&&i===data.active){showSchedule();return}
+    const week=0
+    p={...p,plan:weekPlan(p,week),title:p.title+' · ручна копія'}
+    delete p.config
+    p.plan.forEach(d=>d.targets.forEach(t=>{if(t.series){t.kg=t.series[0].kg;delete t.series}}))
+    i=-1
+  }
   working=structuredClone(p)
   slot=i
   drawPlan()

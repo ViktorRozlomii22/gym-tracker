@@ -114,3 +114,9 @@ h3{font-size:17px}
 dialog label{flex:1}
 dialog .row input{flex:1}
 @media(max-width:360px){body{padding-inline:11px}section{padding:12px}#sports button{font-size:13px}nav button{font-size:11px}.hero h2{font-size:19px}}
+#setup label{margin-top:12px}
+#setup .row label{min-width:105px}
+#setup .row select{min-width:0}
+#setup input,#setup select{font-size:16px}
+#setup h3{margin-top:14px}
+main .item b{max-width:60%;text-align:right}

@@ -3,7 +3,7 @@ function hint(name){
   const t=draft.targets.find(x=>x.name===name)
   const last=journal().filter(w=>w.list.some(x=>x.name===name)).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)
   const sets=last?.list.find(x=>x.name===name).sets
-  return (t?`<p class="accent">Ціль · ${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</p>`:'')+
+  return (t?`<p class="accent">Ціль · ${targetText(t)}</p>`:'')+
     (last?`<p>Минулого разу · ${sets.map(([k,r])=>fmt(k)+' × '+r).join(', ')}</p>`:'')
 }
 function weekDate(i){
@@ -23,8 +23,13 @@ function stats(rows){
     for(const t of w.targets){
       const recorded=w.list.filter(x=>x.name===t.name).flatMap(x=>x.sets)
       planned+=t.sets
+      if(t.series){
+        covered+=t.series.filter((s,i)=>recorded[i]&&recorded[i][0]>=s.kg&&recorded[i][1]>=s.reps).length
+        expected+=sum(t.series.map(s=>s.reps))
+      }else{
       covered+=Math.min(t.sets,recorded.filter(([kg,r])=>r>=t.reps&&(t.kg===''||kg>=t.kg)).length)
       expected+=t.sets*t.reps
+      }
       actual+=sum(recorded.map(s=>s[1]))
     }
   }
@@ -78,7 +83,7 @@ function progressPage(){
   ${chart('Тоннаж, кг','volume')}${chart('Виконані цілі, підходи','covered','planned')}${chart('Повтори у планових вправах','actual','expected')}
   ${chart('Усі підходи','sets')}${chart('Усі повтори','reps')}${chart('Тренування','sessions')}${chart('Середня вага на повтор, кг','average')}${chart('Найбільша вага, кг','peak')}
   ${selected?chart('Оцінка 1ПМ, кг','estimate'):'<p>Обери вправу для графіка розрахункового максимуму.</p>'}
-  <h3>Історія тренувань</h3>${visible.map(w=>`<details><summary>${esc(w.name)} · ${fmt(total(w))} кг<small>${w.date}</small></summary>${w.targets.map(t=>`<p>Ціль · ${esc(t.name)} · ${t.sets} × ${t.reps}${t.kg!==''?' · '+t.kg+' кг':''}</p>`).join('')}${w.list.map(x=>`<p>${esc(x.name)} · ${x.sets.map(([k,r])=>fmt(k)+' кг × '+r).join(', ')}</p>`).join('')}<button onclick="transfer(${data.log.indexOf(w.original)})">Перенести в інший розділ</button></details>`).join('')||'<p>За цей період записів немає.</p>'}`
+  <h3>Історія тренувань</h3>${visible.map(w=>`<details><summary>${esc(w.name)} · ${fmt(total(w))} кг<small>${w.date}</small></summary>${w.targets.map(t=>`<p>Ціль · ${esc(t.name)} · ${targetText(t)}</p>`).join('')}${w.list.map(x=>`<p>${esc(x.name)} · ${x.sets.map(([k,r])=>fmt(k)+' кг × '+r).join(', ')}</p>`).join('')}<button onclick="transfer(${data.log.indexOf(w.original)})">Перенести в інший розділ</button></details>`).join('')||'<p>За цей період записів немає.</p>'}`
 }
 function renderCharts(button){
   const scrolls=[...document.querySelectorAll('.scroll')].map(e=>e.scrollLeft)

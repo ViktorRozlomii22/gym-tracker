@@ -10,6 +10,7 @@ with sync_playwright() as pw:
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),__import__('functools').partial(http.server.SimpleHTTPRequestHandler,directory='web'))
  threading.Thread(target=server.serve_forever,daemon=True).start()
  p.goto('http://127.0.0.1:%s/'%server.server_port)
+ p.locator('main button').first.click()
  p.screenshot(path='preview.png')
  p.locator('.hero button').click()
  for i,v in enumerate(['60','8']):p.locator('.set input').nth(i).fill(v)
@@ -53,6 +54,7 @@ with sync_playwright() as pw:
  p.locator('#theme').click()
  p.locator('nav button').first.click()
  assert p.evaluate('current().title')=='Full Body'
+ p.locator('main button').first.click()
  p.screenshot(path='light.png')
  p.locator('.hero button').click()
  for i,v in enumerate(['30','10']):p.locator('.set input').nth(i).fill(v)
@@ -78,7 +80,7 @@ with sync_playwright() as pw:
  p.reload()
  p.locator('#sports button').last.click()
  p.reload()
- p.wait_for_selector('.hero')
+ p.wait_for_selector('main button')
  assert p.evaluate('cloud && !!version && sport()===1')
  for width in [320,390,540]:
   p.set_viewport_size({'width':width,'height':800})
@@ -94,4 +96,34 @@ with sync_playwright() as pw:
   try{await telegramJournal(broken,{version:next.version,data:body});return false}catch{}
   return (await telegramJournal(api,{})).data.text===body.text
  }""")
+ p=b.new_page(viewport={'width':390,'height':844})
+ p.on('pageerror',lambda e: print(e))
+ p.route("https://telegram.org/**",lambda r:r.abort())
+ p.set_default_timeout(3000)
+ for idx in range(4):
+  p.goto('http://127.0.0.1:%s/'%server.server_port)
+  p.evaluate('localStorage.clear()')
+  p.reload()
+  if idx>=2:p.locator('#sports button').last.click()
+  p.locator('main .primary').nth(idx%2).click()
+  p.locator('[name=body]').fill('80')
+  p.locator('[name=target]').fill('120')
+  for field in p.locator('input[name^=kg]').all():field.fill('100')
+  p.locator('#setup button').click()
+  p.locator('dialog .primary').click()
+  p.reload()
+  assert p.evaluate('current().config.id')==idx
+  assert p.evaluate("current().config.target")==120
+  assert p.evaluate('weekPlan(current(),0)[0].targets[0].kg!==weekPlan(current(),current().weeks-1)[0].targets[0].kg')
+  if idx==0:
+   assert p.evaluate('weekPlan(current(),0)[0].targets[0].series.map(t=>t.kg)')==[57.5,67.5,75]
+   p.locator('.hero button').click()
+   for i,v in enumerate(['57.5','5','67.5','5','75','6']):p.locator('.set input').nth(i).fill(v)
+   p.locator('dialog .primary').click()
+   assert p.evaluate('stats(data.log).covered')==3
+   assert p.evaluate('stats(data.log).expected')==35
+   p.evaluate('data.log=Array(4).fill(data.log[0]);render(0)')
+   assert 'Трійки' in p.inner_text('main')
+   p.evaluate('data.log=Array(16).fill(data.log[0]);render(0)')
+   assert 'Цикл завершено' in p.inner_text('main')
  print('passed')

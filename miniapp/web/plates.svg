@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="250" viewBox="0 0 520 250">
+<defs>
+<linearGradient id="gym" x2=".4" y2="1"><stop stop-color="#b01b0a"/><stop offset="1" stop-color="#1b0406"/></linearGradient>
+<linearGradient id="steel" x2="0" y2="1"><stop/><stop offset=".23" stop-color="#ffad85"/><stop offset=".4" stop-color="#764039"/><stop offset=".55" stop-color="#200f14"/><stop offset=".8" stop-color="#b2725a"/><stop offset="1"/></linearGradient>
+<linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#fd6544"/><stop offset=".07" stop-color="#68201d"/><stop offset=".19" stop-color="#240c10"/><stop offset=".68" stop-color="#0e090e"/><stop offset="1" stop-color="#401311"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="4"/></filter>
+<g id="disc">
+<ellipse rx="70" ry="104" fill="url(#rubber)" stroke="#13090b" stroke-width="2"/>
+<ellipse cx="9" rx="68" ry="103" fill="url(#rubber)"/>
+<ellipse cx="16" rx="66" ry="101" fill="#180b10" stroke="#862e20"/>
+<ellipse cx="16" rx="57" ry="90" fill="none" stroke="url(#rubber)" stroke-width="8"/>
+<ellipse cx="16" rx="32" ry="48" fill="url(#rubber)"/>
+</g></defs>
+<rect width="520" height="250" fill="url(#gym)"/>
+<g filter="url(#blur)" stroke="#32060b" stroke-width="14"><path d="M321 0v170m58-170v170m90-170v174M234 172h300"/><path stroke="#ff9b72" stroke-width="5" d="M235 10h88m40 12h72m40 10h62"/></g>
+<g transform="translate(446 176) rotate(21)">
+<use href="#disc" transform="translate(-207 0) scale(.52)"/>
+<rect x="-200" y="-8" width="211" height="16" fill="url(#steel)"/>
+<use href="#disc" x="-14"/><use href="#disc" x="6"/><use href="#disc" x="26"/>
+<rect x="41" y="-19" width="111" height="38" fill="url(#steel)"/>
+</g></svg>

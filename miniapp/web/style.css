@@ -44,3 +44,36 @@ dialog::backdrop{background:#000b}
 .bar small,.bar b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}
 .bar b{top:-21px}.bar small{bottom:-24px}
 .stats small,summary small{display:block}.stats small{font-size:13px}.row h1{margin:0}summary small{margin-top:4px}
+:root{--hot:#efc785;--muted:#a1b2c2}
+body{background:#0a121b;color:#f4f3ea}
+header strong{letter-spacing:1.6px;font-style:normal;font-size:14px}
+header strong small{font-size:10px}
+i{font:900 24px Georgia;letter-spacing:-1px}
+button{background:#243444}
+section,dialog{background:#121f2b;border-color:#26394a;border-radius:17px}
+input,select{background:#0b1520;border-color:#2a4052}
+.hero{background:linear-gradient(90deg,#0e202ff5,#12293988 46%,transparent 80%),url(summit.svg) right center/cover;padding:20px;box-shadow:none;border:1px solid #385062;margin-bottom:24px}
+.hero h2{font:600 32px Georgia;max-width:72%;overflow-wrap:anywhere}
+.hero p{color:#fff3dd;font-size:13px;font-weight:600}
+.hero button,.primary{background:#f3ce91;color:#15202a;border-radius:10px}
+nav{background:#13202dfa;border-radius:20px}
+nav button{border-radius:16px}
+.active{background:#efc78516}
+.track{display:flex;gap:6px;margin:6px 0}
+.track span{background:#2b3c4c;flex:1;height:5px;border-radius:5px}
+.track .filled{background:var(--hot)}
+.track .next{border:1px solid var(--hot)}
+details{border-color:#314151}
+h1,h3,summary,.stats{overflow-wrap:anywhere}
+.stats{flex-wrap:wrap;margin-bottom:12px}
+.scroll{overflow:auto}
+.chart{gap:0;height:145px}
+.column{position:relative;flex:1;height:100%;display:flex;align-items:end;justify-content:center;gap:2px;background:transparent;padding:0;border-radius:0}
+.column.chosen{background:#efc78519}
+.column .bar,.target{flex:none;width:32%;border-radius:4px 4px 0 0;background:linear-gradient(#ffdd9e,#b27539)}
+.target{background:#52677b}
+.column small{position:absolute;bottom:-24px;font-size:11px}
+.column b{font-size:10px}
+dialog section{padding:10px}
+dialog label{min-width:0}
+dialog .row button{font-size:13px;padding:8px}
